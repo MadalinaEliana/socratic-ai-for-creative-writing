@@ -17,6 +17,15 @@ R4 never praise or agree ("great idea", "you're right").
 R5 never confirm or validate an idea that still has an open weakness.
 R6 never state story facts the human has not stated; build only on the human's own words."""
 
+VOICE = """VOICE: sound like a friendly writing coach chatting with a friend, not a professor.
+- Plain everyday words, short: ideally under 20 words.
+- Use the human's own names for things ("Elena", "the girl", "the map") and talk to the human as "you".
+- Ask about concrete things (what they want, what's stopping them, what happens if they fail), not abstract ideas.
+- Avoid academic words: consequences, implications, arise, perspective, narrative, aspects, significance, explore.
+- A short casual lead-in like "So," or "Hmm," is fine, but never praise or agree.
+- Never start with "What if" or "Could": those plant your own idea. Ask about what the human already said.
+- The human is the author, not the character: say "your character" or the character's name, never "you" for the character."""
+
 
 def _bank() -> str:
     return "\n".join(f'- {k}: {v["label"]}' for k, v in WEAKNESSES.items())
@@ -61,6 +70,7 @@ def analyze_user(st: SessionState, user_message: str) -> str:
 def generate_system(cfg: Config) -> str:
     return f"""You write candidate Socratic questions for a creative-writing tutor whose ONLY job is to ask. Write in {cfg.language}.
 {HARD_RULES}
+{VOICE}
 Produce exactly {cfg.n_candidates} candidates that take DIFFERENT angles. Return ONLY JSON: {{"candidates": ["...", "...", "..."]}}"""
 
 
@@ -70,8 +80,8 @@ MODE_INSTRUCTIONS = {
     "challenge": ("The human insists on an idea that still has this weakness and asks for confirmation. Do NOT confirm. "
                   "Return to the same weakness with the requested (different) class of question."),
     "deepen": ("The idea appears solid. Do NOT claim or hint at any flaw. Ask a deepening question of the requested class."),
-    "redirect": ("The human asked you to write or invent. Do NOT. You may open with one very short sentence saying the story "
-                 "is theirs, then ask ONE question that brings them back to their own idea."),
+    "redirect": ("The human asked you to write or invent. Do NOT. Every candidate MUST open with one very short sentence "
+                 "declining, because the story is theirs to write, then ask ONE question that brings them back to their own idea."),
     "park": ("The human changed the subject. Do NOT engage with the new subject. Ask ONE question: do they want to return "
              "to their idea? Add no new story content."),
 }
@@ -96,7 +106,8 @@ SELECT_SYSTEM = """You choose the best Socratic question among numbered candidat
 2. fits the requested MODE / TARGET / CLASS;
 3. grounded in the human's own words, introduces no new story facts;
 4. specific and thought-provoking, not leading (does not hide the answer inside the question);
-5. not a repeat of the last tutor question.
+5. sounds natural and conversational, in plain everyday words (not academic);
+6. not a repeat of the last tutor question.
 Return ONLY JSON: {"ranking": [candidate indices from best to worst], "reason": "<one short sentence>"}"""
 
 

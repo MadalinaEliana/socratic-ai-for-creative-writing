@@ -28,8 +28,9 @@ PRAISE = [
 # R3 — proposing ideas / examples / advice
 PROPOSALS = [
     "you could", "you should", "you might try", "i suggest", "i propose",
-    "i recommend", "how about", "what if you", "what if your", "what if they",
-    "what if she", "what if he", "why not", "try to", "try adding",
+    "i recommend", "how about",
+    "what if",  # any "what if ..." plants an idea; the prompt ban alone was ignored in live tests
+    "why not", "try to", "try adding",
     "consider adding", "introduce a", "add a", "imagine if", "for example",
     "for instance", "such as", "let's say", "one idea would be",
 ]

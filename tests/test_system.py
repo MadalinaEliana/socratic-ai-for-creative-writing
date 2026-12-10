@@ -25,6 +25,7 @@ def cands(*qs):
     ("Tell me more.", "not_single_question"),
     ("You could add a dragon to the story?", "proposes_idea"),
     ("What if she found the map in the attic?", "proposes_idea"),
+    ("What if saving the world makes him lose something important?", "proposes_idea"),  # slipped through live
     ("What would a conflict look like, for example?", "proposes_idea"),
     ("Great idea! What does she want?", "praise"),
     ("You're right. What happens next?", "praise"),

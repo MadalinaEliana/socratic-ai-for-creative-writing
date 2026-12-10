@@ -70,6 +70,7 @@ class OllamaClient:
             "messages": full_messages,
             "stream": False,
             "think": self.think,
+            "keep_alive": "30m",  # keep the model in memory between turns (Ollama's default unloads it after 5 min)
             "options": {"num_predict": max_tokens, "temperature": temp},
         }
         if role in self.JSON_ROLES:
@@ -93,29 +94,29 @@ class OllamaClient:
         )
 
 
-# class AnthropicClient:
-#     """Anthropic API client. Reads ANTHROPIC_API_KEY from the environment."""
+class AnthropicClient:
+    """Anthropic API client. Reads ANTHROPIC_API_KEY from the environment."""
 
-#     def __init__(self, model: str, api_key: str | None = None):
-#         try:
-#             import anthropic
-#         except ImportError as e:  # pragma: no cover
-#             raise RuntimeError("Install the package: pip install anthropic") from e
-#         self.model = model
-#         self._client = anthropic.Anthropic(api_key=api_key or os.getenv("ANTHROPIC_API_KEY"))
+    def __init__(self, model: str, api_key: str | None = None):
+        try:
+            import anthropic
+        except ImportError as e:  # pragma: no cover
+            raise RuntimeError("Install the package: pip install anthropic") from e
+        self.model = model
+        self._client = anthropic.Anthropic(api_key=api_key or os.getenv("ANTHROPIC_API_KEY"))
 
-#     def complete(self, *, role: str, system: str, messages: list[dict], max_tokens: int) -> LLMResult:
-#         t0 = time.perf_counter()
-#         resp = self._client.messages.create(
-#             model=self.model, max_tokens=max_tokens, system=system, messages=messages
-#         )
-#         text = "".join(b.text for b in resp.content if getattr(b, "type", None) == "text")
-#         return LLMResult(
-#             text=text,
-#             input_tokens=getattr(resp.usage, "input_tokens", 0),
-#             output_tokens=getattr(resp.usage, "output_tokens", 0),
-#             latency_ms=(time.perf_counter() - t0) * 1000,
-#         )
+    def complete(self, *, role: str, system: str, messages: list[dict], max_tokens: int) -> LLMResult:
+        t0 = time.perf_counter()
+        resp = self._client.messages.create(
+            model=self.model, max_tokens=max_tokens, system=system, messages=messages
+        )
+        text = "".join(b.text for b in resp.content if getattr(b, "type", None) == "text")
+        return LLMResult(
+            text=text,
+            input_tokens=getattr(resp.usage, "input_tokens", 0),
+            output_tokens=getattr(resp.usage, "output_tokens", 0),
+            latency_ms=(time.perf_counter() - t0) * 1000,
+        )
 
 
 def create_client(cfg: Config) -> LLMClient:

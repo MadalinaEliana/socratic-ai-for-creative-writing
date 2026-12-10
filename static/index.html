@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Socratic Writing Tutor</title>
+<style>
+  :root {
+    --bg: #eef0f3; --panel: #ffffff; --ink: #1f2328; --muted: #5f6670; --line: #dde1e6;
+    --accent: #3d5a80; --tutor: #eaf0f7; --user: #f0f1f3; --warn: #9a3b2e;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--sans); }
+  header { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center;
+           padding: 14px 24px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  h1 { font: 600 1.35rem var(--serif); margin: 0 auto 0 0; }
+  header label { color: var(--muted); font-size: .9rem; display: flex; gap: 6px; align-items: center; }
+  select, button, textarea { font: inherit; color: inherit; }
+  select { padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  button { padding: 7px 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px;
+         max-width: 1180px; margin: 0 auto; padding: 20px 24px; height: calc(100vh - 64px); }
+  @media (max-width: 860px) {
+    main { grid-template-columns: minmax(0, 1fr); height: auto; padding: 12px; }
+    header { padding: 12px; }
+    #chat { min-height: 60vh; }
+    .msg { max-width: 92%; }
+  }
+
+  #chat { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line);
+          border-radius: 12px; min-height: 0; }
+  #log { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .intro { color: var(--muted); border-left: 3px solid var(--accent); padding: 2px 0 2px 12px; margin-bottom: 6px; }
+  .intro strong { color: var(--ink); }
+  .msg { max-width: 78%; padding: 10px 14px; border-radius: 12px; white-space: pre-wrap; }
+  .msg.user { align-self: flex-end; background: var(--user); border-bottom-right-radius: 4px; }
+  .msg.tutor { align-self: flex-start; background: var(--tutor); border-bottom-left-radius: 4px; font-family: var(--serif); font-size: 1.05rem; }
+  .msg.error { align-self: center; color: var(--warn); background: none; font-size: .9rem; }
+  .msg.pending { color: var(--muted); font-style: italic; }
+  .trace { display: none; font: .82rem/1.45 var(--sans); color: var(--muted); margin-top: 8px; padding-top: 8px;
+           border-top: 1px solid var(--line); white-space: normal; }
+  body.internals .trace { display: block; }
+  .trace dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; margin: 0; }
+  .trace dt { font-weight: 600; color: var(--ink); }
+  .trace dd { margin: 0; }
+  .trace ol { margin: 2px 0 0; padding-left: 18px; }
+  .trace .used { color: #2f6b3a; }
+  .trace .rejected { color: var(--warn); }
+
+  form#composer { display: flex; gap: 10px; padding: 12px; border-top: 1px solid var(--line); }
+  #input { flex: 1; resize: none; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; min-height: 46px; }
+
+  aside { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px;
+          overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+  aside h2 { font: 600 1.1rem var(--serif); margin: 0; }
+  aside p.note { margin: 0; font-size: .85rem; color: var(--muted); }
+  aside label { font-weight: 600; font-size: .9rem; }
+  aside label span { display: block; font-weight: 400; color: var(--muted); font-size: .8rem; }
+  aside textarea { width: 100%; margin-top: 4px; padding: 8px 10px; border: 1px solid var(--line);
+                   border-radius: 8px; resize: vertical; min-height: 54px; background: #fff; }
+  aside textarea:disabled { background: transparent; }
+  .actions { display: flex; gap: 8px; margin-top: auto; padding-top: 6px; }
+  .ended { background: var(--tutor); border-radius: 8px; padding: 10px 12px; font-size: .9rem; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Socratic Writing Tutor</h1>
+  <label>Tutor
+    <select id="system">
+      <option value="socratic">Full system</option>
+      <option value="baseline">Baseline (single prompt)</option>
+    </select>
+  </label>
+  <span><input type="checkbox" id="internals" title="For the demo: shows why the tutor asked each question. Reveals the suspected weakness, so keep it off for real users.">
+    <label for="internals" style="display:inline">Show how it decides</label></span>
+  <button id="new" type="button">New session</button>
+</header>
+<p id="mock-banner" role="status" hidden style="margin:0;padding:8px 24px;background:#fbeedd;color:#7a4a12;font-size:.9rem">
+  <strong>Mock mode:</strong> no AI is running. Replies are canned test questions, only for checking the interface.
+  Restart with <code>python app.py</code> (without <code>--mock</code>) for the real tutor.</p>
+
+<main>
+  <section id="chat" aria-label="Conversation">
+    <div id="log" aria-live="polite">
+      <p class="intro"><strong>This tutor only asks questions.</strong> It won't write your story or suggest
+        ideas, so the idea stays yours. Start with your story, film or game idea in one or two sentences.
+        When you're ready, write your final premise on the right.</p>
+    </div>
+    <form id="composer">
+      <textarea id="input" rows="2" maxlength="2000" placeholder="Your idea or answer… (Enter to send, Shift+Enter for a new line)" aria-label="Your message"></textarea>
+      <button class="primary" id="send" type="submit">Send</button>
+    </form>
+  </section>
+
+  <aside aria-label="Your premise">
+    <h2>Your premise</h2>
+    <p class="note">Only you write here. The tutor reads it with each chat message you send, but never changes it.
+      When you're happy with it, click <strong>End session</strong> to save it.</p>
+    <label for="p-character">Character <span>Who is the story about?</span></label>
+    <textarea id="p-character" maxlength="500"></textarea>
+    <label for="p-desire">Desire <span>What do they want?</span></label>
+    <textarea id="p-desire" maxlength="500"></textarea>
+    <label for="p-conflict">Conflict <span>What stands in their way?</span></label>
+    <textarea id="p-conflict" maxlength="500"></textarea>
+    <label for="p-stakes">Stakes <span>What do they lose if they fail?</span></label>
+    <textarea id="p-stakes" maxlength="500"></textarea>
+    <div class="ended" id="ended" hidden>Session ended. Your premise is saved in the session log. You can copy it, or start a new session.</div>
+    <div class="actions">
+      <button id="end" type="button">End session</button>
+      <button id="copy" type="button" hidden>Copy premise</button>
+    </div>
+    <p class="note" id="end-hint">Send a chat message first to start the session.</p>
+  </aside>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const FIELDS = ["character", "desire", "conflict", "stakes"];
+let sessionId = null, turns = 0, busy = false, ended = false;
+
+async function api(path, body) {
+  const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({ error: "The server sent an unreadable answer." }));
+  if (!res.ok) throw new Error(data.error || `Request failed (${res.status}).`);
+  return data;
+}
+
+function premise() {
+  return Object.fromEntries(FIELDS.map(f => [f, $("p-" + f).value]));
+}
+
+function add(kind, text) {
+  const div = document.createElement("div");
+  div.className = "msg " + kind;
+  div.textContent = text;
+  $("log").appendChild(div);
+  div.scrollIntoView({ block: "end", behavior: "smooth" });
+  return div;
+}
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+
+// Builds the "how it decides" box under a tutor reply (text only, no HTML injection).
+function describe(t) {
+  const box = el("div", "", "trace"), dl = el("dl");
+  const row = (label, value) => { dl.append(el("dt", label)); const dd = el("dd"); dd.append(value); dl.append(dd); };
+  const cost = `${t.calls} model call${t.calls === 1 ? "" : "s"}, ${t.seconds} s`;
+  if (t.source === "baseline") {
+    row("Tutor", "Baseline: one prompt, one model call, nothing checks the reply.");
+    row("Rules", t.rules_broken ? "Broke: " + t.rules_broken + " (not blocked)" : "Followed all the rules");
+    row("Cost", cost);
+  } else {
+    row("Doing", t.action);
+    if (t.weakness) row("Weakness", t.weakness);
+    row("Question", t.question_type);
+    if (t.candidates.length) {
+      const ol = el("ol");
+      t.candidates.forEach(c => {
+        const li = el("li", `"${c.text}" `);
+        li.append(el("span", `(${c.status})`, c.status.split(":")[0].replace(" ", "-")));
+        ol.append(li);
+      });
+      row("Candidates, best first", ol);
+    }
+    if (t.source === "fallback") row("Result", "No candidate passed the checks, so it used a pre-written safe question.");
+    row("Cost", cost);
+  }
+  box.append(dl);
+  return box;
+}
+
+function setBusy(b) {
+  busy = b;
+  $("send").disabled = b || ended;
+  $("input").disabled = ended;
+  $("end").disabled = b || ended || !sessionId;
+  $("end-hint").hidden = !!sessionId;
+  $("system").disabled = turns > 0 || b;
+}
+
+async function send(e) {
+  e.preventDefault();
+  const text = $("input").value.trim();
+  if (!text || busy || ended) return;
+  add("user", text);
+  $("input").value = "";
+  setBusy(true);
+  const pending = add("tutor pending", "Thinking…");
+  const started = Date.now();
+  const timer = setInterval(() => pending.textContent = `Thinking… ${Math.round((Date.now() - started) / 1000)}s`, 1000);
+  try {
+    if (!sessionId) sessionId = (await api("/api/session", { system: $("system").value })).session_id;
+    const r = await api("/api/message", { session_id: sessionId, message: text, premise: premise() });
+    turns++;
+    pending.className = "msg tutor";
+    pending.textContent = r.reply;
+    pending.appendChild(describe(r.trace));
+  } catch (err) {
+    pending.remove();
+    add("error", err.message);
+    $("input").value = text;  // give the message back so it can be resent
+  } finally {
+    clearInterval(timer);
+    setBusy(false);
+    $("input").focus();
+  }
+}
+
+async function end() {
+  if (!sessionId || ended) return;
+  const p = premise();
+  if (FIELDS.every(f => !p[f].trim()) && !confirm("Your premise is empty. End the session anyway?")) return;
+  if (!confirm("End this session? You won't be able to send more messages.")) return;
+  try {
+    await api("/api/end", { session_id: sessionId, premise: p });
+  } catch (err) { add("error", err.message); return; }
+  ended = true;
+  FIELDS.forEach(f => $("p-" + f).disabled = true);
+  $("ended").hidden = false;
+  $("copy").hidden = false;
+  setBusy(false);
+}
+
+function reset() {
+  if (turns > 0 && !ended && !confirm("Start over? The current conversation will be closed.")) return;
+  sessionId = null; turns = 0; ended = false;
+  document.querySelectorAll("#log .msg").forEach(m => m.remove());
+  FIELDS.forEach(f => { const t = $("p-" + f); t.value = ""; t.disabled = false; });
+  $("ended").hidden = true;
+  $("copy").hidden = true;
+  setBusy(false);
+  $("input").focus();
+}
+
+$("composer").addEventListener("submit", send);
+$("input").addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("composer").requestSubmit(); }
+});
+$("end").addEventListener("click", end);
+$("new").addEventListener("click", reset);
+$("copy").addEventListener("click", () => {
+  const p = premise();
+  navigator.clipboard.writeText(FIELDS.map(f => `${f[0].toUpperCase() + f.slice(1)}: ${p[f]}`).join("\n"));
+  $("copy").textContent = "Copied";
+});
+$("internals").addEventListener("change", e => document.body.classList.toggle("internals", e.target.checked));
+setBusy(false);
+</script>
+</body>
+</html>

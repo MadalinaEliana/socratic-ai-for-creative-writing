@@ -31,6 +31,10 @@ class SessionLogger:
     def log_turn(self, record: dict[str, Any]) -> None:
         self._write({"event": "turn", "system": self.system, **record})
 
+    def log_event(self, event: str, record: dict[str, Any]) -> None:
+        """Other events, e.g. session_end with the final premise (written by the web app)."""
+        self._write({"event": event, "system": self.system, **record})
+
     def _write(self, obj: dict[str, Any]) -> None:
         obj = {"session_id": self.session_id, "ts": datetime.now(timezone.utc).isoformat(), **obj}
         with open(self.path, "a", encoding="utf-8") as f:

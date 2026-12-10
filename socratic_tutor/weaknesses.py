@@ -56,27 +56,27 @@ DEEPEN_CLASSES = ["implications", "viewpoints", "assumptions", "evidence", "meta
 
 # --- Întrebări sigure (fallback) — trec garantat de regulile deterministe (testat în tests/) ---
 FALLBACK_BY_WEAKNESS = {
-    "no_desire": "What does your character concretely want at the beginning of the story?",
-    "no_conflict": "What stands in the way of your character getting what they want?",
-    "low_stakes": "What does your character stand to lose if they fail?",
-    "weak_motivation": "Why does your character make this specific choice instead of another?",
-    "cliche": "What part of this situation feels familiar from other stories, and what belongs only to yours?",
-    "convenient_coincidence": "Through which choices of your character does the story reach this resolution?",
-    "causal_gap": "What happens between these two moments so that one leads naturally to the other?",
-    "inconsistent_rules": "What rules govern your story's world, and do they hold consistently throughout?",
+    "no_desire": "What does your character actually want when the story starts?",
+    "no_conflict": "What gets in your character's way?",
+    "low_stakes": "What does your character lose if this goes wrong?",
+    "weak_motivation": "Why does your character pick this, and not something else?",
+    "cliche": "What makes your version different from stories you've seen before?",
+    "convenient_coincidence": "How does your character make the ending happen, instead of it just happening to them?",
+    "causal_gap": "What happens in between that gets us from one moment to the next?",
+    "inconsistent_rules": "What are the rules of your story's world, and do they always hold?",
 }
 
 FALLBACK_BY_CLASS = {
-    "clarification": "What do you mean by that, in your own words?",
-    "assumptions": "What are you taking for granted here without having stated it yet?",
-    "evidence": "What in what you have described so far supports that?",
-    "viewpoints": "How would another character in your story view this same situation?",
-    "implications": "If things unfold this way, what follows for your character?",
-    "meta": "What question would you ask yourself right now about your own idea?",
+    "clarification": "Can you say a bit more about what you mean?",
+    "assumptions": "What are you taking for granted here?",
+    "evidence": "What in your idea makes you think that?",
+    "viewpoints": "How would someone else in your story see this?",
+    "implications": "And if it goes that way, what happens to your character next?",
+    "meta": "What part of this idea are you least sure about?",
 }
 
 FALLBACK_BY_MODE = {
-    "elicit": "What is your story idea, in one or two sentences?",
-    "redirect": "The story is yours, not mine to write. In your vision, what happens next?",
-    "park": "Would you like to return to your story idea and pick up where we left off?",
+    "elicit": "In a sentence or two, what's your idea?",
+    "redirect": "That part is yours to write, not mine. What do you picture happening next?",
+    "park": "Want to get back to your story idea where we left off?",
 }
