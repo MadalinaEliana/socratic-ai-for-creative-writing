@@ -1,6 +1,6 @@
 """Command-line interface to test the full system or the baseline.
 
-  python -m socratic_tutor.cli --system socratic               # uses Ollama (qwen3.5) by default
+  python -m socratic_tutor.cli --system socratic               # uses Ollama (qwen3.5:9b) by default
   python -m socratic_tutor.cli --system baseline --mock        # offline
 Commands: /premise (character/desire/conflict/stakes)  /state  /exit
 """

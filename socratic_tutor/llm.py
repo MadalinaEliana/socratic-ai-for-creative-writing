@@ -41,13 +41,13 @@ class LLMClient(Protocol):
 
 
 class OllamaClient:
-    """Local Ollama client (e.g., qwen3.5)."""
+    """Local Ollama client (e.g., qwen3.5:9b)."""
 
     JSON_ROLES = {"analyze", "generate", "select", "check"}
 
     def __init__(
         self,
-        model: str = "qwen3.5",
+        model: str = "qwen3.5:9b",
         base_url: str | None = None,
         timeout: float = 120.0,
         think: bool = False,

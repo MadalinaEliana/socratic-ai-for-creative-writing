@@ -2,7 +2,7 @@
 Runs each case on baseline and on the full system, printing replies and rule audits.
 
   python -m socratic_tutor.scenarios --mock      # offline, checks mechanics only
-  python -m socratic_tutor.scenarios             # live with Ollama (qwen3.5) by default
+  python -m socratic_tutor.scenarios             # live with Ollama (qwen3.5:9b) by default
 """
 from __future__ import annotations
 

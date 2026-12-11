@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 @dataclass(frozen=True)
 class Config:
     provider: str = field(default_factory=lambda: os.getenv("TUTOR_PROVIDER", "ollama"))
-    model: str = field(default_factory=lambda: os.getenv("TUTOR_MODEL", "qwen3.5"))
+    model: str = field(default_factory=lambda: os.getenv("TUTOR_MODEL", "qwen3.5:9b"))
     ollama_base_url: str = field(
         default_factory=lambda: os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
     )

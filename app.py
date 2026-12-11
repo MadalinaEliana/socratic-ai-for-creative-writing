@@ -1,6 +1,6 @@
 """Web interface for the Socratic tutor. Standard library only: nothing to install.
 
-  python app.py            # uses Ollama (model from TUTOR_MODEL, default qwen3.5)
+  python app.py            # uses Ollama (model from TUTOR_MODEL, default qwen3.5:9b)
   python app.py --mock     # no Ollama needed; fake tutor, for trying the UI
   then open http://localhost:8000
 
@@ -202,7 +202,7 @@ def warm_up(cfg: Config):
 def main():
     ap = argparse.ArgumentParser(description="Socratic tutor web interface")
     ap.add_argument("--mock", action="store_true", help="fake LLM, no Ollama needed")
-    ap.add_argument("--model", help="Ollama model name (default: TUTOR_MODEL or qwen3.5)")
+    ap.add_argument("--model", help="Ollama model name (default: TUTOR_MODEL or qwen3.5:9b)")
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--host", default="127.0.0.1", help="use 0.0.0.0 to allow other devices on your network")
     ap.add_argument("--log-dir", default="logs")

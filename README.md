@@ -19,10 +19,12 @@ Both use the same local model, so the comparison is fair and running costs nothi
 You need **Python 3.10+** and **[Ollama](https://ollama.com)** (free, runs the model on your laptop).
 
 1. Install Ollama and start it.
-2. Download the model (one time, a few GB):
+2. Download the model (one time, about 7 GB):
    ```bash
-   ollama pull qwen3.5
+   ollama pull qwen3.5:9b
    ```
+   We use `qwen3.5:9b` for everything (both tutors, all results). Always write the size: plain `qwen3.5`
+   could point to a different size later. It runs on a laptop with 16 GB of RAM; on 8 GB it will be very slow.
 3. Start the app from this folder and open http://localhost:8000:
    ```bash
    python app.py
@@ -35,7 +37,8 @@ Nothing else to install: the app uses only the Python standard library.
 python app.py --mock
 ```
 
-Options: `--model qwen3:8b` uses another Ollama model you already have, `--port 8001` changes the port,
+Options: `--model qwen3:8b` tries another Ollama model you already have (don't use it for results),
+`--port 8001` changes the port,
 and `--host 0.0.0.0` lets other devices on the same Wi-Fi open it at `http://<your-laptop-ip>:8000`.
 
 ## Using the interface
