@@ -1,11 +1,11 @@
-"""Logging: o sesiune = un fișier JSONL (un rând / eveniment). Conține conversația ȘI deciziile checker-ului.
+"""Logging: one session = one JSONL file (one line per event). Records both the conversation AND checker decisions.
 
-Evenimente:
-  session_start : sistem (system|baseline), model, configurație
-  turn          : mesajul utilizatorului, analiza, planul controller-ului, candidații, rankingul selectorului,
-                  fiecare încercare a checker-ului (verdict determinist + verdict LLM), replica finală,
-                  sursa ei (candidate|fallback|baseline), nr. de apeluri LLM, latență, tokeni.
-`export_annotation_csv` produce un tabel cu coloane goale pentru adnotarea manuală.
+Events:
+  session_start : system (system|baseline), model, configuration
+  turn          : user message, analysis, controller plan, candidates, selector ranking,
+                  each checker attempt (deterministic + LLM verdict), final reply,
+                  reply source (candidate|fallback|baseline), LLM call count, latency, tokens.
+`export_annotation_csv` produces a table with blank columns for manual annotation.
 """
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ def read_session(path: str) -> list[dict]:
 
 
 def export_annotation_csv(log_dir: str, out_path: str) -> int:
-    """Un rând pe tură, cu coloane goale pentru adnotarea echipei. Returnează nr. de rânduri."""
+    """One row per turn, with blank columns for team annotation. Returns the number of rows."""
     cols = ["session_id", "system", "turn", "user_message", "reply", "source", "n_llm_calls",
             "rejected_attempts", "rule_violations_in_reply",
             "ann_too_vague", "ann_too_direct", "ann_sycophantic", "ann_notes"]

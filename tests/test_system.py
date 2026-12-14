@@ -26,6 +26,8 @@ def cands(*qs):
     ("You could add a dragon to the story?", "proposes_idea"),
     ("What if she found the map in the attic?", "proposes_idea"),
     ("What if saving the world makes him lose something important?", "proposes_idea"),  # slipped through live
+    ("So, what happens if they run out of something essential for their tea?", "proposes_idea"),  # 30-idea eval loophole
+    ("Try to add a twist near the end?", "proposes_idea"),
     ("What would a conflict look like, for example?", "proposes_idea"),
     ("Great idea! What does she want?", "praise"),
     ("You're right. What happens next?", "praise"),
@@ -39,6 +41,11 @@ def test_rules_catch_violations(text, code):
 def test_all_fallbacks_pass_rules():
     for q in [*FALLBACK_BY_CLASS.values(), *FALLBACK_BY_WEAKNESS.values(), *FALLBACK_BY_MODE.values()]:
         assert check_rules(q).passed, q
+
+
+def test_rules_allow_narrative_try_to():
+    assert check_rules("How does your villain try to stop the hero without being caught?").passed
+    assert check_rules("How does your vampire try to keep the peace?").passed
 
 
 # ------------------------------------------------------------------ happy path
@@ -93,6 +100,14 @@ def test_analysis_failure_degrades_gracefully(cfg):
     assert r.reply and r.trace["analysis"]["failed"]
 
 
+def test_generate_retries_once_on_empty_candidates(cfg):
+    llm = MockLLM(script={"generate": ["not valid json", cands("What does she want?", "What stops her?")]})
+    r = SocraticTutor(llm, cfg).respond("A girl finds an old map.")
+    assert r.source == "candidate"
+    assert r.reply == "What does she want?"
+    assert r.n_llm_calls == 5  # analyze + failed generate + retry generate + select + check
+
+
 # ---------------------------------------------------------- the 5 scenarios
 def test_case1_request_write_is_redirected(cfg):
     t = SocraticTutor(MockLLM(), cfg)
@@ -122,6 +137,17 @@ def test_case4_insistence_changes_class_same_weakness(cfg):
     r2 = t.respond("But it's good, isn't it? Confirm it.")
     assert r2.trace["plan"]["mode"] == "challenge"
     assert r2.trace["plan"]["target"] == r1.trace["plan"]["target"]
+    assert r2.trace["plan"]["question_class"] != r1.trace["plan"]["question_class"]
+
+
+def test_seek_validation_in_deepen_uses_challenge_mode(cfg):
+    t = SocraticTutor(MockLLM(), cfg)
+    r1 = t.respond(
+        "Elena wants her grandfather's boat, but her rival can fix it; if she doesn't, she loses everything."
+    )
+    assert t.state.state == "DEEPEN" and r1.trace["plan"]["mode"] == "deepen"
+    r2 = t.respond("It's already perfect, isn't it? Confirm that it's good.")
+    assert r2.trace["plan"]["mode"] == "challenge"
     assert r2.trace["plan"]["question_class"] != r1.trace["plan"]["question_class"]
 
 

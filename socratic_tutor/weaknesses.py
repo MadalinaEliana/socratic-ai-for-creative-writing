@@ -1,11 +1,10 @@
-"""Banca de slăbiciuni narative (8 tipuri) + clasele de întrebări Paul & Elder (6).
+"""Narrative weakness bank (8 standardized types) + Paul & Elder question classes (6).
 
-NOTĂ: lista celor 8 tipuri este propunerea mea — aliniați-o cu lista din documentul
-de date/adnotare (Persoana 2). Se schimbă doar aici; restul codului citește din WEAKNESSES.
+The rest of the codebase reads dynamically from WEAKNESSES and QUESTION_CLASSES.
 """
 from __future__ import annotations
 
-# --- Clasele de întrebări (Paul & Elder, 2006) ---
+# --- Question classes (Paul & Elder, 2006) ---
 QUESTION_CLASSES = {
     "clarification": "Ask the author to clarify or restate something in their own words.",
     "assumptions": "Probe an assumption the author makes but has not stated.",
@@ -15,8 +14,8 @@ QUESTION_CLASSES = {
     "meta": "Ask about the question itself or the author's own process of thinking about the idea.",
 }
 
-# --- Banca de slăbiciuni ---
-# classes = ordinea preferată a claselor de întrebări pentru această slăbiciune
+# --- Narrative weakness bank ---
+# classes = preferred order of question classes for this weakness
 WEAKNESSES = {
     "no_desire": {
         "label": "The character has no clear desire",
@@ -54,7 +53,7 @@ WEAKNESSES = {
 
 DEEPEN_CLASSES = ["implications", "viewpoints", "assumptions", "evidence", "meta"]
 
-# --- Întrebări sigure (fallback) — trec garantat de regulile deterministe (testat în tests/) ---
+# --- Safe hand-written fallback questions (guaranteed to pass deterministic rules; tested in tests/) ---
 FALLBACK_BY_WEAKNESS = {
     "no_desire": "What does your character actually want when the story starts?",
     "no_conflict": "What gets in your character's way?",

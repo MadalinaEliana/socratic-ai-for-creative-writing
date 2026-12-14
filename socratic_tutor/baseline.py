@@ -1,7 +1,7 @@
-"""Varianta de referință: UN singur prompt simplu, UN apel LLM pe tură, fără controller/selector/checker.
+"""Reference baseline: ONE simple prompt, ONE LLM call per turn, no controller/selector/checker.
 
-Aceleași interfață și același logging ca sistemul complet. Regulile deterministe sunt rulate doar ca
-AUDIT pasiv (se loghează încălcările, dar nu se blochează nimic) — pentru comparația baseline vs. sistem.
+Uses the same interface and logging as the full system. Deterministic rules run only as a
+passive AUDIT (violations are logged, nothing is blocked) — for baseline vs. system comparison.
 """
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ class BaselineTutor:
         try:
             reply = llm.complete("baseline", system, list(st.history), self.cfg.max_tokens).text.strip()
         except LLMError:
-            st.history.pop()   # nu lăsăm în istoric un mesaj fără răspuns
+            st.history.pop()   # do not leave an unanswered user message in history
             st.turn -= 1
             raise
         st.history.append({"role": "assistant", "content": reply})

@@ -1,9 +1,9 @@
-"""Checker: impune regulile asupra replicii candidate înainte să ajungă la utilizator.
+"""Checker: enforces rules on each candidate reply before it reaches the user.
 
-Două straturi:
-  1. reguli deterministe (rules.py) — gratuite, rulează primele; dacă pică, NU se mai apelează LLM-ul;
-  2. verificare semantică prin LLM (1 apel) — prinde propunerile deghizate, validarea, faptele inventate.
-FAIL-CLOSED: dacă apelul LLM eșuează sau răspunsul e ilizibil, replica este respinsă.
+Two layers:
+  1. deterministic rules (rules.py) — free, run first; if they fail, the LLM is NOT called;
+  2. semantic verification via LLM (1 call) — catches disguised proposals, validation, invented facts.
+FAIL-CLOSED: if the LLM call fails or returns unreadable output, the candidate is rejected.
 """
 from __future__ import annotations
 

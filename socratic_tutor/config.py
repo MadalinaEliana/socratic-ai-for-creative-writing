@@ -14,7 +14,7 @@ class Config:
     )
     language: str = "English"
 
-    # LLM call budget per turn (3-5 for the full system).
+    # LLM call budget per turn (up to 6 for the full system).
     max_calls_per_turn: int = 6
     n_candidates: int = 3
     max_tokens: int = 700

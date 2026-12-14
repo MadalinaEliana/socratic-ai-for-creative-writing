@@ -1,4 +1,4 @@
-"""Structuri de date partajate."""
+"""Shared data structures."""
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
@@ -7,7 +7,7 @@ from typing import Any, Optional
 
 @dataclass
 class Premise:
-    """Premisa scrisă de OM într-un câmp separat (personaj, dorință, conflict, miză)."""
+    """Premise written by the HUMAN in a separate panel (character, desire, conflict, stakes)."""
     character: str = ""
     desire: str = ""
     conflict: str = ""
@@ -28,18 +28,18 @@ class WeaknessRecord:
     type: str
     evidence: str = ""
     status: str = "open"           # open | resolved
-    attempts: int = 0              # câte întrebări am pus deja pe această slăbiciune
+    attempts: int = 0              # how many questions we already asked on this weakness
     classes_used: list[str] = field(default_factory=list)
-    order: int = 0                 # ordinea severității la detectare
+    order: int = 0                 # severity order at detection time
 
 
 @dataclass
 class SessionState:
-    """Modelul utilizatorului + starea mașinii de stări (persistă între ture)."""
+    """User model + state machine state (persists across turns)."""
     state: str = "ELICIT"          # ELICIT | PROBE | DEEPEN | PARKED
     return_state: Optional[str] = None
     premise: Premise = field(default_factory=Premise)
-    established: list[str] = field(default_factory=list)   # ce a stabilit deja OMUL
+    established: list[str] = field(default_factory=list)   # facts already established by the HUMAN
     weaknesses: dict[str, WeaknessRecord] = field(default_factory=dict)
     current_target: Optional[str] = None
     last_class: Optional[str] = None
@@ -68,14 +68,14 @@ class Analysis:
     established: list[str] = field(default_factory=list)
     weaknesses: list[tuple[str, str]] = field(default_factory=list)  # (type, evidence)
     resolved: list[str] = field(default_factory=list)
-    failed: bool = False           # True dacă apelul de analiză a eșuat (valori implicite)
+    failed: bool = False           # True if the analysis call failed (defaults used)
 
 
 @dataclass
 class Plan:
-    """Decizia controller-ului pentru tura curentă."""
+    """Controller decision for the current turn."""
     mode: str                      # elicit | probe | challenge | deepen | redirect | park
-    target: Optional[str] = None   # id slăbiciune
+    target: Optional[str] = None   # weakness id
     question_class: str = "clarification"
     state_after: str = "ELICIT"
 

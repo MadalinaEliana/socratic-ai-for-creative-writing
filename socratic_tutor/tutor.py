@@ -1,8 +1,9 @@
-"""Sistemul complet: controller -> (analiză) -> generare 3 candidați -> selecție -> checker -> replică.
+"""Full system: analyze -> controller -> generate 3 candidates -> select -> checker -> reply.
 
-Apeluri LLM pe tură (buget impus în TurnLLM, max 5):
-  1 analyze   2 generate   3 select   4 check(candidat #1)   5 check(candidat #2, dacă #1 a fost respins)
-Dacă și #2 e respins (sau epuizăm bugetul) se folosește o întrebare-fallback scrisă de mână (0 apeluri).
+LLM calls per turn (budget enforced in TurnLLM, max 6 by default in Config):
+  1 analyze   2 generate   3 select   4..6 check(ranked candidates #1..#3)
+  (If generate returns empty and budget allows, it retries once before select/check.)
+If all candidates fail or the call budget is exhausted, a hand-written fallback question is used (0 calls).
 """
 from __future__ import annotations
 
@@ -47,11 +48,13 @@ class SocraticTutor:
         state_before = st.state
         st.history.append({"role": "user", "content": user_message})
 
-        analysis = self._analyze(llm, user_message)                      # apel 1
-        plan = self.controller.plan(st, analysis)                        # cod (fără LLM)
-        candidates = self._generate(llm, plan, user_message)             # apel 2
-        ranking, select_reason = self._select(llm, plan, candidates, user_message)   # apel 3
-        reply, source, attempts = self._check_loop(llm, plan, candidates, ranking, user_message)  # apel 4–5
+        analysis = self._analyze(llm, user_message)                      # call 1
+        plan = self.controller.plan(st, analysis)                        # code (no LLM)
+        candidates = self._generate(llm, plan, user_message)             # call 2
+        if not candidates and llm.remaining >= 3:
+            candidates = self._generate(llm, plan, user_message)         # retry once on empty/malformed generate
+        ranking, select_reason = self._select(llm, plan, candidates, user_message)   # call 3
+        reply, source, attempts = self._check_loop(llm, plan, candidates, ranking, user_message)  # calls 4–6
 
         st.history.append({"role": "assistant", "content": reply})
         self.controller.commit(st, plan, reply)
@@ -73,7 +76,7 @@ class SocraticTutor:
         self.logger.log_turn(trace)
         return TurnResult(reply=reply, source=source, n_llm_calls=len(llm.calls), trace=trace)
 
-    # ------------------------------------------------------------- etapele
+    # --------------------------------------------------------------- stages
     def _analyze(self, llm: TurnLLM, user_message: str) -> Analysis:
         try:
             obj = llm.complete_json("analyze", prompts.analyze_system(),
@@ -124,7 +127,7 @@ class SocraticTutor:
         for i in obj.get("ranking", []) or []:
             if isinstance(i, int) and 0 <= i < len(candidates) and i not in ranking:
                 ranking.append(i)
-        ranking += [i for i in default if i not in ranking]   # completăm candidații lipsă
+        ranking += [i for i in default if i not in ranking]   # append any missing candidates
         return ranking, str(obj.get("reason", ""))[:300]
 
     def _check_loop(self, llm: TurnLLM, plan: Plan, candidates: list[str], ranking: list[int], user_message: str):
@@ -152,4 +155,4 @@ def _audit(reply: str, cfg: Config) -> dict:
     n_q = reply.count("?")
     n_sent = max(1, r.details.get("sentences", 1))
     return {"violations": r.violations, "question_marks": n_q, "sentences": n_sent,
-            "question_ratio": round(n_q / n_sent, 2)}   # raportul interogativ/afirmativ din proiect
+            "question_ratio": round(n_q / n_sent, 2)}   # interrogative-to-sentence ratio

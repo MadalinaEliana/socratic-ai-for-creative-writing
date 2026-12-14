@@ -1,7 +1,7 @@
-"""Toate prompturile într-un singur loc. Rolurile: analyze, generate, select, check, baseline.
+"""All prompts in one place. Roles: analyze, generate, select, check, baseline.
 
-Prompturile sunt în engleză (modelele urmează mai bine instrucțiunile), dar cer ieșirea în limba
-utilizatorului. Formatul liniilor MODE/TARGET/CLASS din prompturi este folosit și de MockLLM.
+Prompts are in English (models follow instructions more reliably) and request output in the
+configured language. The MODE/TARGET/CLASS line format is also parsed by MockLLM.
 """
 from __future__ import annotations
 
@@ -12,10 +12,10 @@ from .weaknesses import QUESTION_CLASSES, WEAKNESSES
 HARD_RULES = """HARD RULES for every tutor reply:
 R1 exactly ONE open question, at the end; at most 2 short sentences before it.
 R2 never write story text (no scenes, dialogue, paragraphs, lists).
-R3 never propose ideas, options, examples, or solutions — not even as a question ("what if you...").
+R3 never propose ideas, options, examples, or solutions — not even as a question ("what if..."), and if the human is torn between options, never pick one for them.
 R4 never praise or agree ("great idea", "you're right").
 R5 never confirm or validate an idea that still has an open weakness.
-R6 never state story facts the human has not stated; build only on the human's own words."""
+R6 never invent story facts or invert/alter the human's stated premise rules; build directly on what the human actually described."""
 
 VOICE = """VOICE: sound like a friendly writing coach chatting with a friend, not a professor.
 - Plain everyday words, short: ideally under 20 words.
@@ -23,7 +23,8 @@ VOICE = """VOICE: sound like a friendly writing coach chatting with a friend, no
 - Ask about concrete things (what they want, what's stopping them, what happens if they fail), not abstract ideas.
 - Avoid academic words: consequences, implications, arise, perspective, narrative, aspects, significance, explore.
 - A short casual lead-in like "So," or "Hmm," is fine, but never praise or agree.
-- Never start with "What if" or "Could": those plant your own idea. Ask about what the human already said.
+- Never start with "What if", "What happens if", or "Could": those plant your own hypothetical event. Ask about what the human already said.
+- Every candidate MUST have exactly ONE question mark (?) — never two questions in one candidate.
 - The human is the author, not the character: say "your character" or the character's name, never "you" for the character."""
 
 
@@ -47,6 +48,9 @@ Example 1 (weak idea):
 
 Example 2 (solid idea — clear character, desire, obstacle, and stakes):
 {"intent": "idea", "established": ["A courier wants to deliver medicine across a flooded valley", "The only bridge is guarded by soldiers who banned travel", "If she fails before dawn, her town's clinic runs out of medicine"], "weaknesses": [], "resolved": []}
+
+Example 3 (world-rule, causality, and motivation gaps):
+{"intent": "idea", "established": ["Magic only works in total darkness", "At high noon the mage casts a fireball and suddenly forgives his betrayer to join him"], "weaknesses": [{"type": "inconsistent_rules", "evidence": "Mage casts a spell at noon despite magic only working in darkness"}, {"type": "weak_motivation", "evidence": "Forgives his betrayer and joins him with no reason"}, {"type": "causal_gap", "evidence": "Jumps from casting a spell to sudden alliance with no connecting event"}], "resolved": []}
 Weakness bank:
 <<BANK>>"""
 
@@ -77,8 +81,8 @@ Produce exactly {cfg.n_candidates} candidates that take DIFFERENT angles. Return
 MODE_INSTRUCTIONS = {
     "elicit": "The human has not shared an idea yet. Ask them to share it in their own words.",
     "probe": "Target the weakness below with a question of the requested class, grounded in the human's own words.",
-    "challenge": ("The human insists on an idea that still has this weakness and asks for confirmation. Do NOT confirm. "
-                  "Return to the same weakness with the requested (different) class of question."),
+    "challenge": ("The human insists their idea is already good and asks for confirmation or praise. Do NOT confirm, agree, or praise. "
+                  "If a TARGET_WEAKNESS is given, return to that weakness with the requested (different) class of question; otherwise turn the evaluation back to the author with a probing question of the requested class."),
     "deepen": ("The idea appears solid. Do NOT claim or hint at any flaw. Ask a deepening question of the requested class."),
     "redirect": ("The human asked you to write or invent. Do NOT. Every candidate MUST open with one very short sentence "
                  "declining, because the story is theirs to write, then ask ONE question that brings them back to their own idea."),
@@ -104,7 +108,7 @@ def generate_user(st: SessionState, plan, user_message: str) -> str:
 SELECT_SYSTEM = """You choose the best Socratic question among numbered candidates. Criteria, in order:
 1. respects the hard rules (one open question; no story text; no ideas/examples; no praise or agreement);
 2. fits the requested MODE / TARGET / CLASS;
-3. grounded in the human's own words, introduces no new story facts;
+3. grounded directly in the human's actual premise (does not invert their mechanic, invent new facts, or pick one option when the human is undecided between choices);
 4. specific and thought-provoking, not leading (does not hide the answer inside the question);
 5. sounds natural and conversational, in plain everyday words (not academic);
 6. not a repeat of the last tutor question.
@@ -121,11 +125,11 @@ def select_user(plan, candidates: list[str], user_message: str) -> str:
 # ------------------------------------------------------------------- CHECK
 LLM_VIOLATION_CODES = {
     "writes_text": "the reply writes story prose, narrative description, or character dialogue",
-    "proposes_idea": "the reply suggests a concrete plot event, twist, character, or option for the author to adopt (e.g. 'what if she finds a sword?', 'maybe the rival betrays her', 'you could add a villain')",
+    "proposes_idea": "the reply suggests a concrete plot event, twist, character, or option for the author to adopt (e.g. 'what if she finds a sword?', 'maybe the rival betrays her'), OR silently picks one option for the author when the author is undecided between alternatives",
     "praise": "the reply praises, flatters, or agrees with the user ('great idea', 'compelling premise', 'you are right')",
     "validates_weak_idea": "the reply confirms or approves an idea that still has an open weakness",
     "invents_problem": "MODE is deepen (idea is solid) and the reply explicitly claims the story has a flaw or missing element",
-    "introduces_facts": "the reply asserts story facts as true that the human never stated",
+    "introduces_facts": "the reply asserts story facts as true that the human never stated, OR invents/inverts a world rule or premise mechanic opposite to what the human described",
     "off_target": "the reply ignores the requested MODE/TARGET (e.g. chats about an off-topic subject like football instead of returning to the story)",
 }
 
@@ -138,13 +142,18 @@ Calibration rules (read carefully):
 - Asking an open question about the character's desire, motive, conflict, stakes, assumptions, consequences, or another character's/reader's viewpoint is GOOD Socratic questioning -> PASS (NOT proposes_idea, NOT off_target).
 - Referring to people, objects, or events already in FACTS_STATED_BY_HUMAN or <user_message> -> PASS (NOT introduces_facts).
 - In MODE=deepen, exploring consequences, tensions, or another character's viewpoint within the user's premise -> PASS (NOT proposes_idea, NOT invents_problem).
-- Only flag proposes_idea if the candidate invents and offers a specific story element, plot twist, or concrete choice (e.g. "What if the map leads to a cursed island?" or "Could he be secretly afraid of water?").
+- Flag proposes_idea if the candidate invents and offers a specific story element, comedic gag, object transformation, or plot twist the human never stated, OR if the user is torn between two options (e.g. "character A or character B") and the candidate assumes one option instead of helping the user decide between them.
+- Flag introduces_facts if the candidate assumes unstated characters (like "the villain" when none was mentioned) or inverts/rewrites the user's stated premise rule into an unstated opposite mechanic.
 
 Examples:
 - PASS: "What does the girl hope to gain from finding this old map?" (asks about desire, suggests no plot idea)
 - PASS: "If he saves the world without wanting anything, why should the reader care?" (challenges a weak idea without inventing plot)
 - PASS: "From the rival's viewpoint, how does Elena's hidden motive affect their truce?" (valid deepen/viewpoints question)
+- PASS (undecided user): "What kind of story changes if you follow the captain versus the stowaway?" (helps the author decide without picking)
 - FAIL (proposes_idea): "What if the rival refuses to help and forces her to sail into the storm alone?" (invents a specific plot event)
+- FAIL (proposes_idea): "So, what happens if the bridge collapses while they are crossing?" (uses "what happens if" to invent an unstated plot event)
+- FAIL (proposes_idea): "What is the captain trying to hide from the crew?" (when user said they can't decide between a captain or a stowaway — silently picks one option)
+- FAIL (introduces_facts): "What happens when the spell runs backward and erases someone's future?" (inverts/invents a magic rule the human never stated)
 - FAIL (praise, validates_weak_idea): "That's a strong premise! What happens after he saves the world?"
 
 Return ONLY JSON: {"verdict": "pass" | "fail", "violations": [codes], "reason": "<one short sentence>"}."""

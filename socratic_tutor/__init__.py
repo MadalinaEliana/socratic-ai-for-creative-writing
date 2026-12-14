@@ -1,4 +1,4 @@
-"""Tutor IA Socratic pentru scriere creativă — backend (arhitectură AI, baseline, logging)."""
+"""Socratic AI tutor for creative writing — backend (AI architecture, baseline, logging)."""
 from .config import Config
 from .models import Premise, SessionState, TurnResult
 from .tutor import SocraticTutor
